@@ -1,0 +1,51 @@
+{
+  "name": "dsh-cursor-agent",
+  "version": "0.1.0",
+  "description": "Use a Cursor API key in DeepSeek Harness: list Cursor models and run tasks with a local Cursor agent.",
+  "license": "MIT",
+  "type": "module",
+  "exports": {
+    ".": "./index.mjs",
+    "./client": "./client.js"
+  },
+  "files": [
+    "index.mjs",
+    "client.js",
+    "adapter.mjs",
+    "catalog.mjs",
+    "credentials.mjs",
+    "prompt.mjs",
+    "queue.mjs",
+    "models.mjs",
+    "vendor",
+    "cordis.patch.yml",
+    "README.md"
+  ],
+  "scripts": {
+    "test": "node --test"
+  },
+  "engines": {
+    "dsh": ">=0.3.0-rc.5 <0.5.0-0",
+    "node": ">=22.13.0"
+  },
+  "dsh": {
+    "bundle": {
+      "patch": "./cordis.patch.yml"
+    },
+    "client": {
+      "platform": "web",
+      "inject": [
+        "@deepseek-ai/dsh-client-ui-settings-models",
+        "@deepseek-ai/dsh-api-remotes"
+      ]
+    }
+  },
+  "dependencies": {
+    "@cursor/sdk": "1.7.0",
+    "zod": "^4.6.7"
+  },
+  "optionalDependencies": {
+    "@cursor/sdk-win32-x64": "1.7.0",
+    "@cursor/sdk-darwin-arm64": "1.7.0"
+  }
+}

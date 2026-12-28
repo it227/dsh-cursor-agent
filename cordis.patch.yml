@@ -1,0 +1,5 @@
+- insert:
+    - id: llm-cursor
+      name: dsh-cursor-agent
+      config:
+        apiKeyEnv: CURSOR_API_KEY
