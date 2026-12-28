@@ -58,6 +58,12 @@ function mapUsage(usage) {
   };
 }
 
+export function cursorVisibleDelta(update) {
+  if (update?.type === 'text-delta' && update.text) return { kind: 'text', text: update.text };
+  if (update?.type === 'thinking-delta' && update.text) return { kind: 'reasoning', text: update.text };
+  return null;
+}
+
 function sessionCwd(ctx, sessionId) {
   const sessions = ctx.get?.('sessions');
   const session = sessionId && sessions?.get ? sessions.get(sessionId) : undefined;
@@ -203,12 +209,8 @@ export class CursorAdapter {
       const run = await agent.send(prompt, {
         model: selection,
         onDelta: ({ update }) => {
-          if (update?.type === 'text-delta' && update.text) queue.push({ kind: 'text', text: update.text });
-          if (update?.type === 'thinking-delta' && update.text) queue.push({ kind: 'reasoning', text: update.text });
-          if (update?.type === 'tool-call-started') {
-            const name = update.toolCall?.name ?? update.toolCall?.tool ?? 'tool';
-            queue.push({ kind: 'text', text: `\n[${name}]\n` });
-          }
+          const visible = cursorVisibleDelta(update);
+          if (visible) queue.push(visible);
         },
       });
 

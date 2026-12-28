@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
 import vm from 'node:vm';
-import { assertCursorRuntime, cursorRuntimePackage } from '../adapter.mjs';
+import { assertCursorRuntime, cursorRuntimePackage, cursorVisibleDelta } from '../adapter.mjs';
 import { DEFAULT_BASE_URL, cursorModelsUrl, listCursorModels, mapCursorModels, normalizeApiKey } from '../catalog.mjs';
 import { describeCursorApiKey, ensureRefsMappingText, resolveCursorApiKey } from '../credentials.mjs';
 import { Config, PI_AI_PROFILE_FIELDS, resolveApiKeyEnv, routeCursorDiscovery } from '../index.mjs';
@@ -256,6 +256,23 @@ test('official model discovery for Cursor is answered by the Cursor catalog', as
     { settingsNs: 'llm-cursor', provider: 'cursor' },
     { settingsNs: 'llm-pi-ai', provider: 'aa' },
   ]);
+});
+
+test('Cursor tool calls stay out of the chat text', () => {
+  assert.deepEqual(cursorVisibleDelta({ type: 'text-delta', text: '先查市场目录。' }), {
+    kind: 'text',
+    text: '先查市场目录。',
+  });
+  assert.deepEqual(cursorVisibleDelta({ type: 'thinking-delta', text: '核对插件说明' }), {
+    kind: 'reasoning',
+    text: '核对插件说明',
+  });
+  assert.equal(cursorVisibleDelta({
+    type: 'tool-call-started',
+    callId: 'call-1',
+    toolCall: { type: 'grep', args: { pattern: 'router' } },
+  }), null);
+  assert.equal(cursorVisibleDelta({ type: 'tool-call-completed', toolCall: { type: 'read' } }), null);
 });
 
 test('plugin installs Cursor runtime packages for Windows and Mac ARM64', () => {
