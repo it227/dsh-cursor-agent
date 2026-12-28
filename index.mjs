@@ -12,6 +12,7 @@ import {
   readSavedModels,
   sameSavedModels,
 } from './models.mjs';
+import { mountUpdateRoutes } from './update.mjs';
 
 export const name = 'dsh-cursor-agent';
 export const inject = ['llm', 'settings'];
@@ -189,6 +190,10 @@ export async function apply(ctx, config = {}) {
         text: [`Cursor API key is configured${status.source ? ` via ${status.source}` : ''}.`, `${models.length} models:`, ...lines].join('\n'),
       };
     },
+  });
+
+  ctx.inject?.(['webServer'], (webCtx) => {
+    webCtx.effect(() => mountUpdateRoutes(webCtx), 'dsh-cursor-agent: update routes');
   });
 
   ctx.effect(() => () => {

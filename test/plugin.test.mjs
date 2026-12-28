@@ -7,6 +7,18 @@ import { DEFAULT_BASE_URL, cursorModelsUrl, listCursorModels, mapCursorModels, n
 import { describeCursorApiKey, ensureRefsMappingText, resolveCursorApiKey } from '../credentials.mjs';
 import { Config, PI_AI_PROFILE_FIELDS, resolveApiKeyEnv, routeCursorDiscovery } from '../index.mjs';
 import {
+  checkForUpdate,
+  compareSemver,
+  githubInstallKind,
+  installedCommitFromLock,
+  updateDecision,
+  updateInstallSpec,
+} from '../update.mjs';
+import { restoreBundleSelection } from '../update-runner.mjs';
+import { mkdtemp, readFile, writeFile } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import {
   adoptCatalogModel,
   contextWindowTokens,
   discoveryModel,
@@ -267,15 +279,79 @@ test('Cursor Models card leaves the official editor in place', () => {
     window: { __ModuleLoader__: { load(entry) { loaded = entry; } } },
   });
   assert.equal(loaded.id, 'dsh-cursor-agent');
-  const client = loaded.factory(() => {
-    throw new Error('official editor needs no plugin UI');
+  const registered = [];
+  const client = loaded.factory((name) => {
+    if (name === 'react') {
+      return {
+        createElement: (type, props, ...children) => ({ type, props, children }),
+        useState: (value) => [value, () => {}],
+        useEffect: () => {},
+        useCallback: (fn) => fn,
+      };
+    }
+    throw new Error(`official editor needs no plugin UI: ${name}`);
   });
-  assert.deepEqual([...client.inject], []);
+  assert.deepEqual([...client.inject], ['slots']);
   assert.equal(typeof client.apply, 'function');
-  client.apply();
+  client.apply({
+    slots: {
+      inject(_name, register) { register(); },
+      register(entry, render) { registered.push({ entry, render }); },
+    },
+  });
+  assert.equal(registered[0].entry.name, 'plugins.detail.section');
+  assert.equal(registered[0].render({ subject: { kind: 'bundle', pkg: { name: 'other' } } }), null);
+  assert.equal(registered[0].render({ subject: { kind: 'bundle', pkg: { name: 'dsh-cursor-agent' } } }).type.name, 'UpdateSection');
   assert.doesNotMatch(source, /dshCursorEditor/);
   assert.doesNotMatch(source, /获取可用模型/);
   assert.doesNotMatch(source, /settings.models.provider-card/);
+  assert.match(source, /检查最新版本/);
+  assert.match(source, /在线更新/);
+});
+
+test('GitHub installs can compare the repository version with the installed copy', async () => {
+  assert.equal(compareSemver('0.1.1', '0.1.0'), 1);
+  assert.equal(compareSemver('0.1.0', '0.1.0'), 0);
+  assert.equal(githubInstallKind('github:it227/dsh-cursor-agent'), 'github');
+  assert.equal(githubInstallKind('D:/path/to/dsh-cursor-agent'), 'local');
+  assert.equal(
+    installedCommitFromLock('version: https://codeload.github.com/it227/dsh-cursor-agent/tar.gz/fc075c17d2030888f8b8efe05063acbd1e5d3006'),
+    'fc075c17d2030888f8b8efe05063acbd1e5d3006',
+  );
+  assert.equal(updateInstallSpec('e0c406e46e6d41cf5884898ba52149bd74a63973'), 'github:it227/dsh-cursor-agent#e0c406e46e6d41cf5884898ba52149bd74a63973');
+  assert.deepEqual(updateDecision(
+    { version: '0.1.0', commit: 'fc075c17d2030888f8b8efe05063acbd1e5d3006' },
+    { version: '0.1.0', commit: 'e0c406e46e6d41cf5884898ba52149bd74a63973' },
+  ).reason, 'unreleased-commit');
+  const dir = await mkdtemp(join(tmpdir(), 'dsh-cursor-agent-update-'));
+  await writeFile(join(dir, 'package.json'), `${JSON.stringify({
+    name: 'dsh-cursor-agent',
+    version: '0.1.0',
+  }, null, 2)}\n`);
+  const check = await checkForUpdate({
+    packageDir: dir,
+    fetchImpl: async (url) => {
+      if (String(url).includes('package.json')) {
+        return { ok: true, status: 200, json: async () => ({ name: 'dsh-cursor-agent', version: '0.1.1' }) };
+      }
+      return { ok: true, status: 200, json: async () => ({ sha: 'e0c406e46e6d41cf5884898ba52149bd74a63973' }) };
+    },
+  });
+  assert.equal(check.available, true);
+  assert.equal(check.latest.version, '0.1.1');
+  assert.equal(check.installed.version, '0.1.0');
+});
+
+test('online update restores the profile bundle selection', async () => {
+  const dir = await mkdtemp(join(tmpdir(), 'dsh-cursor-agent-bundle-'));
+  await writeFile(join(dir, 'package.json'), `${JSON.stringify({
+    name: 'dsh-profile-desktop',
+    dsh: { profile: { bundles: ['dshmarket'] } },
+  }, null, 2)}\n`);
+  assert.equal(await restoreBundleSelection(dir), true);
+  const manifest = JSON.parse(await readFile(join(dir, 'package.json'), 'utf8'));
+  assert.deepEqual(manifest.dsh.profile.bundles, ['dshmarket', 'dsh-cursor-agent']);
+  assert.equal(await restoreBundleSelection(dir), false);
 });
 
 test('empty refs mapping is repaired so CURSOR_API_KEY can be created', () => {

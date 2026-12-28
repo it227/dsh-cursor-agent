@@ -1,6 +1,10 @@
 {
   "name": "dsh-cursor-agent",
-  "version": "0.1.0",
+  "version": "0.1.1",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/it227/dsh-cursor-agent.git"
+  },
   "description": "Use a Cursor API key in DeepSeek Harness: list Cursor models and run tasks with a local Cursor agent.",
   "license": "MIT",
   "type": "module",
@@ -17,6 +21,8 @@
     "prompt.mjs",
     "queue.mjs",
     "models.mjs",
+    "update.mjs",
+    "update-runner.mjs",
     "vendor",
     "cordis.patch.yml",
     "README.md"
@@ -36,7 +42,8 @@
       "platform": "web",
       "inject": [
         "@deepseek-ai/dsh-client-ui-settings-models",
-        "@deepseek-ai/dsh-api-remotes"
+        "@deepseek-ai/dsh-api-remotes",
+        "@deepseek-ai/dsh-client-ui-plugin-manager"
       ]
     }
   },
