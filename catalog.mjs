@@ -1,5 +1,14 @@
-const MODELS_URL = 'https://api.cursor.com/v1/models';
+export const DEFAULT_BASE_URL = 'https://api.cursor.com';
 const LEGAL_API_KEY = /^[\x21-\x7E]+$/;
+
+export function resolveCursorBaseURL(baseURL) {
+  const raw = typeof baseURL === 'string' ? baseURL.trim() : '';
+  return (raw || DEFAULT_BASE_URL).replace(/\/+$/, '');
+}
+
+export function cursorModelsUrl(baseURL) {
+  return `${resolveCursorBaseURL(baseURL)}/v1/models`;
+}
 
 export function normalizeApiKey(raw) {
   if (typeof raw !== 'string') return { ok: false, reason: 'missing' };
@@ -91,7 +100,7 @@ export function mapCursorModels(items, provider = 'cursor') {
   return models;
 }
 
-export async function listCursorModels(apiKey, { fetchImpl = fetch, signal } = {}) {
+export async function listCursorModels(apiKey, { fetchImpl = fetch, signal, baseURL } = {}) {
   const key = normalizeApiKey(apiKey);
   if (!key.ok) {
     const error = new Error('Cursor API key is missing or invalid.');
@@ -99,7 +108,7 @@ export async function listCursorModels(apiKey, { fetchImpl = fetch, signal } = {
     throw error;
   }
 
-  const response = await fetchImpl(MODELS_URL, {
+  const response = await fetchImpl(cursorModelsUrl(baseURL), {
     method: 'GET',
     headers: {
       authorization: `Bearer ${key.value}`,

@@ -1,11 +1,12 @@
 import { createRequire } from 'node:module';
 import { isAbsolute } from 'node:path';
 import { Agent } from '@cursor/sdk';
-import { listCursorModels } from './catalog.mjs';
+import { listCursorModels, resolveCursorBaseURL } from './catalog.mjs';
 import { resolveCursorApiKey } from './credentials.mjs';
 import {
   applySavedModelOptions,
   mergeSavedWithCatalog,
+  readConfigValue,
   readSavedModels,
   resolveModelInfo,
 } from './models.mjs';
@@ -125,7 +126,7 @@ export class CursorAdapter {
       this.models = [];
       return [];
     }
-    this.models = await listCursorModels(apiKey);
+    this.models = await listCursorModels(apiKey, { baseURL: resolveCursorBaseURL(readConfigValue(this.config.baseURL)) });
     return this.models;
   }
 

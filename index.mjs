@@ -2,7 +2,7 @@ import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { dirname, join } from 'node:path';
 import schema from './vendor/schemastery.cjs';
 import { CursorAdapter, PROVIDER } from './adapter.mjs';
-import { listCursorModels } from './catalog.mjs';
+import { DEFAULT_BASE_URL, listCursorModels, resolveCursorBaseURL } from './catalog.mjs';
 import { DEFAULT_API_KEY_ENV, credentialsFilePath, describeCursorApiKey, ensureCredentialStoreReady, resolveCursorApiKey } from './credentials.mjs';
 import {
   discoveryModel,
@@ -77,7 +77,7 @@ export const Config = schema.object({
   apiKeyEnv: schema.string().role('credential-ref').default(DEFAULT_API_KEY_ENV).volatile(),
   displayName: schema.string().volatile(),
   api: schema.string().volatile(),
-  baseURL: schema.string().volatile(),
+  baseURL: schema.string().default(DEFAULT_BASE_URL).volatile(),
   models: schema.array(modelProfile).default([]).volatile(),
   modelOverrides: schema.dict(schema.object(modelFields)).volatile(),
   compat: schema.object({}).volatile(),
@@ -139,6 +139,9 @@ export async function apply(ctx, config = {}) {
     get models() {
       return readConfigValue(config.models);
     },
+    get baseURL() {
+      return resolveCursorBaseURL(readConfigValue(config.baseURL));
+    },
   };
   const adapter = new CursorAdapter(ctx, resolved);
 
@@ -149,11 +152,12 @@ export async function apply(ctx, config = {}) {
     settingsNs: SETTINGS_NS,
     settingsPath: [],
     declared: true,
+    defaultBaseURL: DEFAULT_BASE_URL,
     nativeAuth: { env: [resolved.apiKeyEnv], oauth: false },
   }]);
   ctx.llm.registerModelDiscovery?.(SETTINGS_NS, async (request) => {
     const apiKey = request.apiKey || await resolveCursorApiKey(ctx, resolved.apiKeyEnv);
-    const models = await listCursorModels(apiKey, { signal: request.signal });
+    const models = await listCursorModels(apiKey, { signal: request.signal, baseURL: request.baseURL || resolved.baseURL });
     adapter.models = models;
     adapter.catalogReady?.();
     return models.map(discoveryModel);
@@ -179,7 +183,7 @@ export async function apply(ctx, config = {}) {
         };
       }
       const apiKey = await resolveCursorApiKey(ctx, resolved.apiKeyEnv);
-      const models = await listCursorModels(apiKey);
+      const models = await listCursorModels(apiKey, { baseURL: resolved.baseURL });
       const lines = models.map((model) => `- ${model.name} (${model.id})`);
       return {
         text: [`Cursor API key is configured${status.source ? ` via ${status.source}` : ''}.`, `${models.length} models:`, ...lines].join('\n'),

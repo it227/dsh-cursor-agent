@@ -3,7 +3,7 @@ import { readFileSync } from 'node:fs';
 import test from 'node:test';
 import vm from 'node:vm';
 import { assertCursorRuntime, cursorRuntimePackage } from '../adapter.mjs';
-import { listCursorModels, mapCursorModels, normalizeApiKey } from '../catalog.mjs';
+import { DEFAULT_BASE_URL, cursorModelsUrl, listCursorModels, mapCursorModels, normalizeApiKey } from '../catalog.mjs';
 import { describeCursorApiKey, ensureRefsMappingText, resolveCursorApiKey } from '../credentials.mjs';
 import { Config, PI_AI_PROFILE_FIELDS, resolveApiKeyEnv, routeCursorDiscovery } from '../index.mjs';
 import {
@@ -86,6 +86,8 @@ test('listCursorModels calls the official models endpoint', async () => {
     },
   });
   assert.equal(calls[0].url, 'https://api.cursor.com/v1/models');
+  assert.equal(cursorModelsUrl(), `${DEFAULT_BASE_URL}/v1/models`);
+  assert.equal(cursorModelsUrl('https://cursor.example/'), 'https://cursor.example/v1/models');
   assert.equal(calls[0].init.headers.authorization, 'Bearer crsr_test');
   assert.equal(models[0].id, 'composer-2.5');
 });
@@ -220,6 +222,10 @@ test('Models settings can see the Cursor credential reference and saved models',
   assert.equal(Config.dict.models.type, 'array');
   assert.deepEqual(Object.keys(Config.dict).toSorted(), [...PI_AI_PROFILE_FIELDS].toSorted());
   for (const field of PI_AI_PROFILE_FIELDS) assert.equal(Config.dict[field].meta.volatile, true);
+  assert.equal(Config.dict.baseURL.meta.default, DEFAULT_BASE_URL);
+  assert.equal(Config.dict.api.type, 'string');
+  assert.equal(Config.dict.api.meta.default, undefined);
+  assert.equal(Config.dict.retryPolicy.type, 'object');
 });
 
 test('official model discovery for Cursor is answered by the Cursor catalog', async () => {

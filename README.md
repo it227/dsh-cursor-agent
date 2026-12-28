@@ -110,7 +110,7 @@ npm install
 
 ### 1. 创建 Cursor API Key
 
-1. 打开 Cursor 控制台，创建一个可用于运行 Agent 的 API Key。
+1. 打开 Cursor 官方创建 API Key 的地址：https://cursor.com/dashboard/api-keys ，创建一个可用于运行 Agent 的 API Key。
 2. 这个 Key 需要能列出模型，并能运行 Cursor Agent。
 3. 用量记在这个 Key 所属的 Cursor 账号上。
 
