@@ -118,7 +118,7 @@ https://github.com/it227/dsh-cursor-agent/releases
 ```
 
 2. 下载最新版本的 `Source code (zip)`。
-3. 解压后进入带版本号的目录，例如 `dsh-cursor-agent-0.1.1`。这一层目录里应能直接看到 `package.json`。
+3. 解压后进入带版本号的目录，例如 `dsh-cursor-agent-0.1.2`。这一层目录里应能直接看到 `package.json`。
 4. 进入该目录，安装依赖：
 
 ```sh
