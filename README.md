@@ -83,6 +83,29 @@ npm test
 
 如果这个目录已经通过方式二安装过，修改源码后请完全退出并重新打开 DeepSeek Harness，让客户端重新加载插件文件。
 
+### 方式三：从 Releases 下载压缩包安装
+
+适合不想使用 git 的情况。
+
+1. 打开这个页面：
+
+```text
+https://github.com/it227/dsh-cursor-agent/releases
+```
+
+2. 下载最新版本的 `Source code (zip)`。
+3. 解压到一个固定目录，例如 `D:/path/to/dsh-cursor-agent`。解压后这一层目录里应能直接看到 `package.json`。
+4. 进入该目录，安装依赖：
+
+```sh
+npm install
+```
+
+5. 打开 DeepSeek Harness 的 **插件**，点击 **添加插件**。
+6. 填入解压后插件目录的绝对路径，不要填相对路径。
+7. 确认安装。如果界面提示需要重启，请完全退出 DeepSeek Harness，再重新打开。
+8. 打开 **设置 → 模型**，确认列表中出现 **Cursor**。
+
 ## 使用教学
 
 ### 1. 创建 Cursor API Key
